@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>AUREUM — Золотой пасьянс</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="AUREUM — премиальный пасьянс с золотом и северным сиянием. Паутина Aureum на 1, 2 и 4 масти и Aureum, ежедневный расклад, испытания.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe6a8'/%3E%3Cstop offset='.5' stop-color='%23e8b44a'/%3E%3Cstop offset='1' stop-color='%23a9761c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%23070b18'/%3E%3Cpath d='M32 10 47 32 32 54 17 32z' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ФОН: многослойная анимированная сцена -->
+<canvas id="bg-canvas" aria-hidden="true"></canvas>
+<div id="bg-veil" aria-hidden="true"></div>
+
+<!-- ИГРОВОЕ ПОЛЕ -->
+<canvas id="board" aria-label="Игровое поле"></canvas>
+
+<!-- ===================== ЭКРАН ЗАГРУЗКИ ===================== -->
+<div id="scr-loader" class="screen scr-loader on">
+  <div class="loader-mark" aria-hidden="true">
+    <span class="lm-l"></span><span class="lm-r"></span>
+    <div class="lm-core"></div>
+  </div>
+  <div class="loader-title">AUREUM</div>
+  <div class="loader-sub" data-i18n="loader.sub">Золотой пасьянс</div>
+  <div class="loader-track"><div class="loader-fill" id="loader-fill"></div></div>
+  <div class="loader-num" id="loader-num">0%</div>
+</div>
+
+<!-- ===================== ГЛАВНОЕ МЕНЮ ===================== -->
+<section id="scr-menu" class="screen scr-menu">
+  <div class="menu-wrap">
+
+    <header class="brand">
+      <div class="brand-gem" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".45" stop-color="#f0c064"/><stop offset="1" stop-color="#9d6b16"/></linearGradient></defs><path d="M32 6 58 32 32 58 6 32z" fill="none" stroke="url(#bg1)" stroke-width="2.4"/><path d="M32 16 48 32 32 48 16 32z" fill="url(#bg1)" opacity=".92"/><circle cx="32" cy="32" r="6.5" fill="#0b1020"/></svg>
+      </div>
+      <h1 class="brand-name">AUREUM</h1>
+      <div class="brand-sub" data-i18n="brand.sub">Золотой пасьянс</div>
+      <div class="brand-rank" id="menu-rank">
+        <span class="rk-badge" id="menu-rank-badge">I</span>
+        <span class="rk-name" data-i18n="rank.1">Новичок</span>
+        <span class="rk-xp"><i id="menu-xp-bar"><b id="menu-xp-fill"></b></i><em id="menu-xp-text">0 / 100</em></span>
+      </div>
+    </header>
+
+    <nav class="menu-main">
+      <button class="btn btn-continue" id="btn-continue" style="display:none">
+        <span class="bh-ic" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M8 6h11a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 16.5 21 12v9z" fill="currentColor"/></svg>
+        </span>
+        <span><em data-i18n="menu.continue">Продолжить</em><small class="bc-sub"></small></span>
+      </button>
+
+      <button class="btn btn-hero" id="btn-play">
+        <span class="bh-ic" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M11 6h10a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 12.5 16 11l2.5 1.5V16l-2.5 1.5L13.5 16z" fill="currentColor"/><circle cx="20.5" cy="20" r="1.6" fill="currentColor"/></svg>
+        </span>
+        <span data-i18n="menu.play">Играть</span>
+      </button>
+
+      <button class="btn btn-daily" id="btn-daily">
+        <span class="bd-streak" id="daily-streak-chip"><b id="daily-streak">0</b><i data-i18n="menu.dayStreak">дн.</i></span>
+        <span class="bd-label"><em data-i18n="menu.daily">Золотой расклад</em><small data-i18n="menu.dailySub">Один расклад для всех</small></span>
+        <span class="bd-dot" id="daily-dot" aria-hidden="true"></span>
+      </button>
+    </nav>
+
+    <nav class="menu-grid">
+      <button class="btn btn-m btn-gold"  id="btn-tour"><span class="mi" data-ic="map"></span><span data-i18n="menu.tour">Испытание</span></button>
+      <button class="btn btn-m btn-violet" id="btn-themes"><span class="mi" data-ic="hand"></span><span data-i18n="menu.themes">Коллекция</span></button>
+      <button class="btn btn-m btn-teal"   id="btn-ach"><span class="mi" data-ic="trophy"></span><span data-i18n="menu.ach">Награды</span><i class="dot" id="ach-dot"></i></button>
+      <button class="btn btn-m btn-blue"   id="btn-stats"><span class="mi" data-ic="chart"></span><span data-i18n="menu.stats">Статистика</span></button>
+      <button class="btn btn-m btn-rose"   id="btn-records"><span class="mi" data-ic="medal"></span><span data-i18n="menu.records">Рекорды</span></button>
+      <button class="btn btn-m btn-steel"  id="btn-settings"><span class="mi" data-ic="gear"></span><span data-i18n="menu.settings">Настройки</span></button>
+    </nav>
+
+    <div class="menu-stats" id="menu-stats"></div>
+
+    <div class="menu-foot">
+      <span id="menu-cloud" class="foot-item"></span>
+      <span class="foot-sep">·</span>
+      <span id="menu-ver" class="foot-item">v—</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ВЫБОР ВАРИАНТА ===================== -->
+<section id="scr-modes" class="screen scr-sub">
+  <div class="sub-wrap">
+    <header class="topbar">
+      <button class="btn btn-ic" id="mb-back" data-i18n-title="common.back" aria-label="Back"><span class="mi" data-ic="back"></span></button>
+      <h2 class="topbar-t" data-i18n="modes.title">Выберите игру</h2>
+      <span class="topbar-r"></span>
+    </header>
+    <div class="sub-scroll">
+      <div class="modes" id="modes-list"></div>
+      <div class="modes-note" data-i18n="modes.note">Подсказки, отмена ходов и автодобор доступны во всех режимах.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ИГРА ===================== -->
+<section id="scr-game" class="screen scr-game">
+  <div class="hud">
+    <div class="hud-l">
+      <button class="btn btn-ic hud-back" id="g-menu" data-i18n-title="common.menu" aria-label="Menu"><span class="mi" data-ic="home"></span></button>
+      <div class="hud-stat"><em data-i18n="hud.moves">Ходы</em><b id="g-moves">0</b></div>
+      <div class="hud-stat hud-time"><em data-i18n="hud.time">Время</em><b id="g-time">0:00</b></div>
+    </div>
+    <div class="hud-c">
+      <div class="hud-goal" id="g-goal"></div>
+    </div>
+    <div class="hud-r">
+      <button class="btn btn-ic" id="g-undo" data-i18n-title="hud.undo" aria-label="Undo"><span class="mi" data-ic="undo"></span><i class="badge" id="undo-n"></i></button>
+      <button class="btn btn-ic" id="g-hint" data-i18n-title="hud.hint" aria-label="Hint"><span class="mi" data-ic="bulb"></span></button>
+      <button class="btn btn-ic" id="g-auto" data-i18n-title="hud.auto" aria-label="Auto"><span class="mi" data-ic="spark"></span></button>
+      <button class="btn btn-ic" id="g-new" data-i18n-title="hud.new" aria-label="New"><span class="mi" data-ic="retry"></span></button>
+      <button class="btn btn-ic hud-pause" id="g-pause" data-i18n-title="hud.pause" aria-label="Pause"><span class="mi" data-ic="pause"></span></button>
+    </div>
+  </div>
+  <div class="hud2">
+    <div class="hud2-left"><span class="tag" id="g-variant">—</span><span class="tag tag-dim" id="g-seed">—</span><span class="hud2-time" id="g-time-low">0:00</span></div>
+    <div class="hud2-right">
+      <span id="g-auto-tip" class="auto-tip" data-i18n="hud.autoTip">Ходы безопасны — можно собрать автоматически</span>
+      <button class="btn btn-ic hud-back-sm" id="g-rules" data-i18n-title="how.title" aria-label="Rules"><span class="mi" data-ic="info"></span></button>
+      <button class="btn btn-ic hud-back-sm" id="g-back-set" data-i18n-title="backs.title" aria-label="Card back"><span class="mi" data-ic="hand"></span></button>
+    </div>
+  </div>
+  <div class="toast-zone" id="toast-zone" aria-live="polite"></div>
+</section>
+
+<!-- ===================== БЫСТРЫЙ ВЫБОР РУБАШКИ ===================== -->
+<div class="ovl" id="ovl-backs">
+  <div class="modal backs-modal">
+    <h3 class="modal-t gold" data-i18n="backs.title">Рубашка карт</h3>
+    <p class="modal-tip" data-i18n="backs.hint">Меняется мгновенно и не влияет на ход партии</p>
+    <div class="backs-grid" id="backs-grid"></div>
+    <div class="modal-btns"><button class="btn btn-steel" id="backs-close" data-i18n="common.close">Закрыть</button></div>
+  </div>
+</div>
+
+<!-- ===================== ИСПЫТАНИЕ ===================== -->
+<section id="scr-tour" class="screen scr-sub">
+  <div class="sub-wrap">
+    <header class="topbar">
+      <button class="btn btn-ic" data-back data-i18n-title="common.back" aria-label="Back"><span class="mi" data-ic="back"></span></button>
+      <h2 class="topbar-t" data-i18n="tour.title">Испытание</h2>
+      <div class="topbar-r"><span class="chip" id="tour-stars"></span></div>
+    </header>
+    <div class="sub-scroll" id="tour-scroll"><div class="tour-chapters" id="tour-chapters"></div></div>
+  </div>
+</section>
+
+<!-- ===================== КОЛЛЕКЦИЯ (ТЕМЫ) ===================== -->
+<section id="scr-themes" class="screen scr-sub">
+  <div class="sub-wrap">
+    <header class="topbar">
+      <button class="btn btn-ic" data-back data-i18n-title="common.back" aria-label="Back"><span class="mi" data-ic="back"></span></button>
+      <h2 class="topbar-t" data-i18n="themes.title">Коллекция</h2>
+      <div class="topbar-r"><span class="chip" id="themes-chip"></span></div>
+    </header>
+    <div class="themes-layout">
+      <aside class="theme-preview">
+        <div class="tp-stage"><canvas id="tp-canvas" width="420" height="300"></canvas></div>
+        <h3 id="tp-name"></h3>
+        <p id="tp-desc"></p>
+        <div class="tp-need" id="tp-need"></div>
+        <button class="btn btn-gold" id="tp-apply"><span class="mi" data-ic="check"></span><span data-i18n="themes.apply">Применить</span></button>
+      </aside>
+      <div class="sub-scroll themes-scroll">
+    <h3 class="st-h" data-i18n="backs.title">Рубашка карт</h3>
+    <div class="backs-grid wide" id="backs-grid-2"></div>
+    <h3 class="st-h" data-i18n="themes.title2">Оформление стола</h3>
+    <div class="themes-grid" id="themes-grid"></div>
+  </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== НАГРАДЫ (ДОСТИЖЕНИЯ) ===================== -->
+<section id="scr-ach" class="screen scr-sub">
+  <div class="sub-wrap">
+    <header class="topbar">
+      <button class="btn btn-ic" data-back data-i18n-title="common.back" aria-label="Back"><span class="mi" data-ic="back"></span></button>
+      <h2 class="topbar-t" data-i18n="ach.title">Награды</h2>
+      <div class="topbar-r"><span class="chip" id="ach-chip"></span></div>
+    </header>
+    <div class="sub-scroll"><div class="ach-grid" id="ach-grid"></div></div>
+  </div>
+</section>
+
+<!-- ===================== СТАТИСТИКА ===================== -->
+<section id="scr-stats" class="screen scr-sub">
+  <div class="sub-wrap">
+    <header class="topbar">
+      <button class="btn btn-ic" data-back data-i18n-title="common.back" aria-label="Back"><span class="mi" data-ic="back"></span></button>
+      <h2 class="topbar-t" data-i18n="stats.title">Статистика</h2>
+      <span class="topbar-r"></span>
+    </header>
+    <div class="sub-scroll"><div id="stats-body"></div></div>
+  </div>
+</section>
+
+<!-- ===================== РЕКОРДЫ ===================== -->
+<section id="scr-records" class="screen scr-sub">
+  <div class="sub-wrap">
+    <header class="topbar">
+      <button class="btn btn-ic" data-back data-i18n-title="common.back" aria-label="Back"><span class="mi" data-ic="back"></span></button>
+      <h2 class="topbar-t" data-i18n="records.title">Рекорды</h2>
+      <span class="topbar-r"></span>
+    </header>
+    <div class="sub-scroll">
+      <div class="rec-tabs" id="rec-tabs"></div>
+      <div id="rec-body"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== НАСТРОЙКИ ===================== -->
+<section id="scr-settings" class="screen scr-sub">
+  <div class="sub-wrap">
+    <header class="topbar">
+      <button class="btn btn-ic" data-back data-i18n-title="common.back" aria-label="Back"><span class="mi" data-ic="back"></span></button>
+      <h2 class="topbar-t" data-i18n="set.title">Настройки</h2>
+      <span class="topbar-r"></span>
+    </header>
+    <div class="sub-scroll">
+      <div class="settings-grid">
+        <div class="panel set-card">
+          <h3><span class="mi" data-ic="music"></span><span data-i18n="set.sound">Звук</span></h3>
+          <label class="row"><span data-i18n="set.music">Музыка</span><input type="range" min="0" max="100" step="5" id="set-music"><output id="set-music-o">50</output></label>
+          <label class="row"><span data-i18n="set.sfx">Эффекты</span><input type="range" min="0" max="100" step="5" id="set-sfx"><output id="set-sfx-o">70</output></label>
+          <label class="row switch-row"><span data-i18n="set.haptics">Вибрация</span><span class="sw"><input type="checkbox" id="set-haptics" checked><i></i></span></label>
+        </div>
+        <div class="panel set-card">
+          <h3><span class="mi" data-ic="eye"></span><span data-i18n="set.look">Вид</span></h3>
+          <label class="row switch-row"><span data-i18n="set.big">Крупные карты</span><span class="sw"><input type="checkbox" id="set-big"><i></i></span></label>
+          <label class="row switch-row"><span data-i18n="set.anim">Анимации</span><span class="sw"><input type="checkbox" id="set-anim" checked><i></i></span></label>
+          <label class="row switch-row"><span data-i18n="set.glow">Свечение и зерно</span><span class="sw"><input type="checkbox" id="set-glow" checked><i></i></span></label>
+          <label class="row switch-row"><span data-i18n="set.autoCard">Автоподъём карты</span><span class="sw"><input type="checkbox" id="set-autocard" checked><i></i></span></label>
+        </div>
+        <div class="panel set-card">
+          <h3><span class="mi" data-ic="cards"></span><span data-i18n="set.klTitle">Aureum</span></h3>
+          <label class="row"><span data-i18n="set.draw">Добор из колоды</span><select id="set-draw"></select></label>
+          <label class="row"><span data-i18n="set.redeal">Проходы по колоде</span><select id="set-redeal"></select></label>
+        </div>
+        <div class="panel set-card">
+          <h3><span class="mi" data-ic="globe"></span><span data-i18n="set.lang">Язык</span></h3>
+          <label class="row"><select id="set-lang"></select></label>
+        </div>
+        <div class="panel set-card pkb-about" id="set-about">
+          <h3><span class="mi" data-ic="info"></span><span data-i18n="set.about">Об игре</span></h3>
+          <div class="key-row"><span data-i18n="set.version">Версия</span><b id="set-version">—</b></div>
+          <div class="key-row"><span data-i18n="set.age">Возрастная категория</span><b>6+</b></div>
+          <p class="hint" data-i18n="set.aboutHint">Бесплатный пасьянс без регистрации и внутриигровых покупок. Прогресс хранится в браузере и облаке Пикабу Игр.</p>
+          <div class="about-links">
+            <button class="btn btn-teal btn-sm" id="set-privacy" type="button" data-i18n="set.privacy">Политика конфиденциальности</button>
+            <button class="btn btn-steel btn-sm" id="set-support" type="button" data-i18n="set.support">Поддержка</button>
+          </div>
+        </div>
+        <div class="panel set-card danger">
+          <h3><span class="mi" data-ic="trash"></span><span data-i18n="set.data">Данные</span></h3>
+          <button class="btn btn-red btn-sm" id="set-reset"><span class="mi" data-ic="trash"></span><span data-i18n="set.reset">Сбросить прогресс</span></button>
+          <p class="hint" data-i18n="set.resetHint">Партии, рекорды, звёзды и коллекция будут удалены безвозвратно.</p>
+        </div>
+      </div>
+      <div class="panel how-card">
+        <h3><span class="mi" data-ic="bulb"></span><span data-i18n="how.title">Правила</span></h3>
+        <div class="how-cols">
+          <div>
+            <h4 data-i18n="how.klTitle">AUREUM</h4>
+            <ul class="how-list">
+              <li data-i18n="how.f0"></li><li data-i18n="how.f1"></li><li data-i18n="how.f2"></li>
+              <li data-i18n="how.f3"></li><li data-i18n="how.f4"></li><li data-i18n="how.f5"></li>
+              <li data-i18n="how.f6"></li><li data-i18n="how.f7"></li><li data-i18n="how.f8"></li>
+              <li data-i18n="how.f9"></li>
+            </ul>
+            <h4 data-i18n="how.spiderTitle">ПАУТИНА AUREUM</h4>
+            <ul class="how-list">
+              <li data-i18n="how.s0"></li><li data-i18n="how.s1"></li><li data-i18n="how.s2"></li>
+              <li data-i18n="how.s3"></li><li data-i18n="how.s4"></li><li data-i18n="how.s5"></li>
+            </ul>
+            <h4 data-i18n="how.controlsTitle">УПРАВЛЕНИЕ</h4>
+            <ul class="how-list">
+              <li data-i18n="how.f10"></li><li data-i18n="how.f11"></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <p class="build-tag" id="build-tag"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ОВЕРЛЕИ ===================== -->
+<div class="ovl" id="ovl-pause">
+  <div class="modal">
+    <div class="modal-gem" aria-hidden="true"></div>
+    <h3 class="modal-t" data-i18n="pause.title">Пауза</h3>
+    <div class="modal-stats" id="pause-stats"></div>
+    <div class="modal-btns">
+      <button class="btn btn-gold btn-xl" id="p-resume"><span class="mi" data-ic="play"></span><span data-i18n="pause.resume">Продолжить</span></button>
+      <button class="btn btn-teal" id="p-undo"><span class="mi" data-ic="undo"></span><span data-i18n="hud.undo">Отменить</span></button>
+      <button class="btn btn-steel" id="p-new"><span class="mi" data-ic="retry"></span><span data-i18n="pause.again">Заново</span></button>
+      <button class="btn btn-steel" id="p-menu"><span class="mi" data-ic="home"></span><span data-i18n="pause.menu">В меню</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="ovl" id="ovl-how">
+  <div class="modal how-modal">
+    <h3 class="modal-t" id="how-title" data-i18n="how.title">Правила</h3>
+    <div class="how-sub" id="how-sub"></div>
+    <ul class="how-list" id="how-list"></ul>
+    <div class="modal-btns">
+      <button class="btn btn-gold btn-xl" id="how-close"><span class="mi" data-ic="check"></span><span data-i18n="common.close">Закрыть</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="ovl" id="ovl-win">
+  <div class="modal win-modal">
+    <div class="win-rays" aria-hidden="true"></div>
+    <div class="modal-gem big" aria-hidden="true"></div>
+    <h3 class="modal-t gold" id="win-title" data-i18n="win.title">Победа!</h3>
+    <div class="win-sub" id="win-sub"></div>
+    <div class="stars" id="win-stars"></div>
+    <div class="modal-stats" id="win-stats"></div>
+    <div class="rank-up" id="win-rankup"></div>
+    <div class="modal-btns">
+      <button class="btn btn-gold btn-xl" id="w-next"><span class="mi" data-ic="play"></span><span data-i18n="win.next">Ещё партия</span></button>
+      <button class="btn btn-teal" id="w-revive" style="display:none"><span class="mi" data-ic="star"></span><span data-i18n="win.revive">Воскресить за просмотр</span></button>
+      <button class="btn btn-violet" id="w-double" style="display:none"><span class="mi" data-ic="star"></span><span data-i18n="win.double">Удвоить награду</span></button>
+      <button class="btn btn-steel" id="w-menu"><span class="mi" data-ic="home"></span><span data-i18n="pause.menu">В меню</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="ovl" id="ovl-lose">
+  <div class="modal">
+    <div class="modal-gem lose" aria-hidden="true"></div>
+    <h3 class="modal-t" id="lose-title" data-i18n="lose.title">Партия не решена</h3>
+    <div class="modal-stats" id="lose-stats"></div>
+    <p class="modal-tip" id="lose-tip"></p>
+    <div class="modal-btns">
+      <button class="btn btn-gold btn-xl" id="l-retry"><span class="mi" data-ic="retry"></span><span data-i18n="lose.retry">Новый расклад</span></button>
+      <button class="btn btn-teal" id="l-hint" style="display:none"><span class="mi" data-ic="bulb"></span><span data-i18n="lose.continueAd">Продолжить за просмотр</span></button>
+      <button class="btn btn-steel" id="l-menu"><span class="mi" data-ic="home"></span><span data-i18n="pause.menu">В меню</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="ovl" id="ovl-stuck">
+  <div class="modal">
+    <div class="modal-gem" aria-hidden="true"></div>
+    <h3 class="modal-t" data-i18n="stuck.title">Ходов больше нет</h3>
+    <p class="modal-tip" data-i18n="stuck.text">Дальше двигаться некуда. Партия сохранена — можно отменить последний ход или начать заново.</p>
+    <div class="modal-btns">
+      <button class="btn btn-teal btn-xl" id="s-undo"><span class="mi" data-ic="undo"></span><span data-i18n="stuck.undo">Отменить ход</span></button>
+      <button class="btn btn-gold" id="s-retry"><span class="mi" data-ic="retry"></span><span data-i18n="lose.retry">Новый расклад</span></button>
+      <button class="btn btn-steel" id="s-menu"><span class="mi" data-ic="home"></span><span data-i18n="pause.menu">В меню</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="ovl" id="ovl-daily">
+  <div class="modal daily-modal">
+    <div class="dly-crown" aria-hidden="true"></div>
+    <h3 class="modal-t gold" data-i18n="daily.title">Золотой расклад</h3>
+    <p class="daily-date" id="dly-date"></p>
+    <div class="daily-card" id="dly-card"></div>
+    <div class="daily-streak" id="dly-streak"></div>
+    <div class="modal-btns">
+      <button class="btn btn-gold btn-xl" id="dly-play"><span class="mi" data-ic="play"></span><span data-i18n="daily.play">Играть</span></button>
+      <button class="btn btn-steel" id="dly-close"><span data-i18n="common.close">Закрыть</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="ovl" id="ovl-confirm">
+  <div class="modal small">
+    <h3 class="modal-t" id="cf-title"></h3>
+    <p class="modal-tip" id="cf-text"></p>
+    <div class="modal-btns row">
+      <button class="btn btn-red" id="cf-yes" data-i18n="common.yes">Да</button>
+      <button class="btn btn-steel" id="cf-no" data-i18n="common.no">Нет</button>
+    </div>
+  </div>
+</div>
+
+<div class="ovl" id="ovl-ad">
+  <div class="modal small ad-modal">
+    <div class="ad-ic" aria-hidden="true">AD</div>
+    <h3 class="modal-t" data-i18n="ad.title">Реклама</h3>
+    <p data-i18n="ad.text">Игра продолжится сразу после просмотра…</p>
+    <div class="ad-bar"><i></i></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- Ненавязчивое предложение повернуть экран: в портрете 10 колонок
+     на 390 px, карты неизбежно мелкие. Подсказку можно закрыть. -->
+<div class="rotate-hint" id="rotate-hint">
+  <div class="rot-icon" aria-hidden="true">
+    <svg viewBox="0 0 48 48"><rect x="14" y="6" width="20" height="34" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 34a16 16 0 0 0 14 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20 38l3 5-6 1z" fill="currentColor"/></svg>
+  </div>
+  <p data-i18n="rotate.hint">Поверните телефон — карты станут крупнее</p>
+  <button class="btn btn-mini" id="rotate-close" data-i18n="rotate.no">Не сейчас</button>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/rng.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/pkb.js"></script>
+<script src="js/save.js"></script>
+<script src="js/deal.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+<script src="js/meta.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+<script src="js/privacytext.js"></script>
+<script src="js/pkbgate.js"></script>
+</body>
+</html>
