@@ -37,6 +37,8 @@ function blank() {
     tour: {},           /* id → звёзды 0..3 */
     tourStars: 0,
     bonusStars: 0,      /* звёзды, полученные за просмотр рекламы */
+    adBonusDate: '',    /* день, за который учтены рекламные звёзды */
+    adBonusToday: 0,    /* сколько рекламных звёзд получено за день */
 
 /* настройки. Раньше блока не было вовсе: значения по умолчанию
        создавались только внутри экрана настроек, поэтому до первого
@@ -285,6 +287,22 @@ var Save = {
     d.tourStars = (d.tourStars | 0) + n;
     Save.mark();
     return n;
+  },
+  /* Награда за рекламу в меню и после победы: не более 3 звёзд в сутки. */
+  adBonusLimit: 3,
+  adBonusLeft: function () {
+    var d = Save.get();
+    var k = Save.dailyKey();
+    var used = d.adBonusDate === k ? (d.adBonusToday | 0) : 0;
+    return Math.max(0, Save.adBonusLimit - used);
+  },
+  useAdBonus: function () {
+    var d = Save.get();
+    var k = Save.dailyKey();
+    if (d.adBonusDate !== k) { d.adBonusDate = k; d.adBonusToday = 0; }
+    d.adBonusToday = (d.adBonusToday | 0) + 1;
+    Save.mark();
+    return Math.max(0, Save.adBonusLimit - d.adBonusToday);
   },
   tourStarOf: function (id) { return Save.get().tour[id] || 0; },
   tourUnlocked: function (id) {

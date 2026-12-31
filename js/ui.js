@@ -348,6 +348,58 @@ UI.renderMenu = function () {
     UI.toast(I18N.t('themes.applyOk') + ' — ' + unlockedNow, 'gold');
     Sound.play('star');
   }
+  UI.updateAdBonusButtons();
+};
+
+/* ============================================================
+   РЕКЛАМА ЗА ЗВЕЗДУ
+   ============================================================ */
+UI.updateAdBonusButtons = function () {
+  var left = Save.adBonusLeft ? Save.adBonusLeft() : 0;
+  var chip = $('#bonus-left');
+  if (chip) chip.textContent = '★ ×' + left;
+  var btn = $('#btn-bonus');
+  if (btn) btn.classList.toggle('off', left <= 0);
+  var bm = $('#bonus-modal-left');
+  if (bm) bm.textContent = left;
+  var bw = $('#b-watch');
+  if (bw && !bw.dataset.busy) {
+    bw.disabled = left <= 0;
+    var lbl = $('#b-watch-label');
+    if (lbl) {
+      lbl.removeAttribute('data-i18n');
+      lbl.textContent = I18N.t(left > 0 ? 'adBonus.watch' : 'adBonus.tomorrow');
+    }
+  }
+};
+
+UI.openBonus = function () {
+  UI.updateAdBonusButtons();
+  openModal('#ovl-bonus');
+};
+
+UI.watchBonusStar = function (btn, done) {
+  if (btn && (btn.disabled || btn.dataset.busy)) return;
+  if (!Save.adBonusLeft || Save.adBonusLeft() <= 0) {
+    UI.toast(I18N.t('adBonus.limit'), 'bad');
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.dataset.busy = '1'; }
+  YSDK.showRewarded(function (ok) {
+    if (btn) { btn.disabled = false; delete btn.dataset.busy; }
+    if (!ok) {
+      UI.toast(I18N.t('ad.noReward'), 'bad');
+      UI.updateAdBonusButtons();
+      return;
+    }
+    Save.useAdBonus();
+    Save.addBonusStars(1);
+    Save.flush();
+    Sound.play('reward');
+    UI.toast(I18N.t('adBonus.ok'), 'gold');
+    UI.updateAdBonusButtons();
+    if (done) done();
+  });
 };
 
 /* ============================================================
@@ -1098,24 +1150,42 @@ UI.onWin = function () {
 
   $('#w-next').textContent = isDaily ? I18N.t('win.next') : (level ? I18N.t('win.next') : I18N.t('win.next'));
   var dr = $('#w-double');
-  dr.style.display = (stars > 0 && !isDaily) ? '' : 'none';
+  var tourReward = stars > 0 && !isDaily;
+  dr.disabled = false;
+  dr.style.display = '';
+  var dl = $('#w-double-label');
+  if (dl) {
+    dl.removeAttribute('data-i18n');
+    dl.textContent = I18N.t(tourReward ? 'win.double' : 'win.starAd');
+  }
   dr.onclick = function () {
     if (dr.disabled) return;
+    if (!tourReward && Save.adBonusLeft() <= 0) {
+      UI.toast(I18N.t('adBonus.limit'), 'bad');
+      return;
+    }
     dr.disabled = true;
     YSDK.showRewarded(function (ok) {
       dr.disabled = false;
-      if (ok && stars > 0) {
+      if (!ok) { UI.toast(I18N.t('ad.noReward'), 'bad'); return; }
+      if (tourReward) {
         Save.addBonusStars(stars);
         Save.flush();
         UI.toast(I18N.t('win.doubled'), 'gold');
-        Sound.play('reward');
-        dr.style.display = 'none';
-      } else UI.toast(I18N.t('ad.noReward'), 'bad');
+      } else {
+        Save.useAdBonus();
+        Save.addBonusStars(1);
+        Save.flush();
+        UI.toast(I18N.t('adBonus.ok'), 'gold');
+      }
+      Sound.play('reward');
+      dr.style.display = 'none';
+      UI.updateAdBonusButtons();
     });
   };
 
   $('#w-next').onclick = function () { UI.closeAllModals(); UI.nextGame(); };
-  $('#w-menu').onclick = function () { UI.closeAllModals(); UI.leaveToMenu(true); };
+  $('#w-menu').onclick = function () { UI.closeAllModals(); UI.leaveToMenu(); };
   openModal('#ovl-win');
 
   /* достижения */
@@ -1176,8 +1246,8 @@ UI.onFail = function (reason) {
     });
   };
 
-  $('#l-retry').onclick = function () { UI.closeAllModals(); UI.nextGame(true); };
-  $('#l-menu').onclick = function () { UI.closeAllModals(); UI.leaveToMenu(true); };
+  $('#l-retry').onclick = function () { UI.closeAllModals(); UI.nextGame(); };
+  $('#l-menu').onclick = function () { UI.closeAllModals(); UI.leaveToMenu(); };
   openModal('#ovl-lose');
   setTimeout(function () { UI.showAchToast(out.newAch); }, 900);
 };
@@ -1326,6 +1396,18 @@ UI.bind = function (game) {
 
   $('#p-resume').addEventListener('click', function () { UI.resume(); });
   $('#p-undo').addEventListener('click', function () { game.undo(); UI.resume(); UI.updateHud(); });
+  var pBonus = $('#p-bonus');
+  if (pBonus) pBonus.addEventListener('click', function () { UI.watchBonusStar(pBonus); });
+  var btnBonus = $('#btn-bonus');
+  if (btnBonus) btnBonus.addEventListener('click', function () { Sound.play('ui'); UI.openBonus(); });
+  var bClose = $('#b-close');
+  if (bClose) bClose.addEventListener('click', function () { closeModal('#ovl-bonus'); });
+  var bWatch = $('#b-watch');
+  if (bWatch) bWatch.addEventListener('click', function () {
+    UI.watchBonusStar(bWatch, function () {
+      if (Save.adBonusLeft() <= 0) closeModal('#ovl-bonus');
+    });
+  });
   $('#p-new').addEventListener('click', function () { UI.closeAllModals(); UI.nextGame(); });
   $('#p-menu').addEventListener('click', function () {
     UI.confirm(I18N.t('pause.quit'), I18N.t('pause.quitText'), function () {
@@ -1468,6 +1550,7 @@ UI.pause = function () {
     (g.limit ? pill(I18N.t('lose.moveLimit'), g.moves + '/' + g.limit) : '');
   var ub = $('#p-undo');
   ub.style.display = g.canUndo() ? '' : 'none';
+  UI.updateAdBonusButtons();
   openModal('#ovl-pause');
 };
 

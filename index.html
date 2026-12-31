@@ -80,6 +80,11 @@
       <button class="btn btn-m btn-blue"   id="btn-stats"><span class="mi" data-ic="chart"></span><span data-i18n="menu.stats">Статистика</span></button>
       <button class="btn btn-m btn-rose"   id="btn-records"><span class="mi" data-ic="medal"></span><span data-i18n="menu.records">Рекорды</span></button>
       <button class="btn btn-m btn-steel"  id="btn-settings"><span class="mi" data-ic="gear"></span><span data-i18n="menu.settings">Настройки</span></button>
+      <button class="btn btn-bonus-ad" id="btn-bonus" type="button">
+        <span class="mi" data-ic="star"></span>
+        <span data-i18n="adBonus.menu">Звезда за просмотр рекламы</span>
+        <b class="ba-left" id="bonus-left">★ ×3</b>
+      </button>
     </nav>
 
     <div class="menu-stats" id="menu-stats"></div>
@@ -260,7 +265,7 @@
           <h3><span class="mi" data-ic="info"></span><span data-i18n="set.about">Об игре</span></h3>
           <div class="key-row"><span data-i18n="set.version">Версия</span><b id="set-version">—</b></div>
           <div class="key-row"><span data-i18n="set.age">Возрастная категория</span><b>6+</b></div>
-          <p class="hint" data-i18n="set.aboutHint">Бесплатный пасьянс без регистрации и внутриигровых покупок. Прогресс хранится в браузере и облаке Пикабу Игр.</p>
+          <p class="hint" data-i18n="set.aboutHint">Бесплатный пасьянс без регистрации и внутриигровых покупок. Реклама Пикабу Игр: межстраничная между партиями и поощрительная по желанию — за звёзды, подсказку и продолжение. Прогресс хранится в браузере и облаке Пикабу Игр.</p>
           <div class="about-links">
             <button class="btn btn-teal btn-sm" id="set-privacy" type="button" data-i18n="set.privacy">Политика конфиденциальности</button>
             <button class="btn btn-steel btn-sm" id="set-support" type="button" data-i18n="set.support">Поддержка</button>
@@ -309,6 +314,7 @@
     <div class="modal-btns">
       <button class="btn btn-gold btn-xl" id="p-resume"><span class="mi" data-ic="play"></span><span data-i18n="pause.resume">Продолжить</span></button>
       <button class="btn btn-teal" id="p-undo"><span class="mi" data-ic="undo"></span><span data-i18n="hud.undo">Отменить</span></button>
+      <button class="btn btn-violet" id="p-bonus" type="button"><span class="mi" data-ic="star"></span><span data-i18n="adBonus.watch">Смотреть рекламу (+1 ★)</span></button>
       <button class="btn btn-steel" id="p-new"><span class="mi" data-ic="retry"></span><span data-i18n="pause.again">Заново</span></button>
       <button class="btn btn-steel" id="p-menu"><span class="mi" data-ic="home"></span><span data-i18n="pause.menu">В меню</span></button>
     </div>
@@ -338,7 +344,7 @@
     <div class="modal-btns">
       <button class="btn btn-gold btn-xl" id="w-next"><span class="mi" data-ic="play"></span><span data-i18n="win.next">Ещё партия</span></button>
       <button class="btn btn-teal" id="w-revive" style="display:none"><span class="mi" data-ic="star"></span><span data-i18n="win.revive">Воскресить за просмотр</span></button>
-      <button class="btn btn-violet" id="w-double" style="display:none"><span class="mi" data-ic="star"></span><span data-i18n="win.double">Удвоить награду</span></button>
+      <button class="btn btn-violet" id="w-double" style="display:none"><span class="mi" data-ic="star"></span><span id="w-double-label" data-i18n="win.double">Удвоить звёзды за рекламу</span></button>
       <button class="btn btn-steel" id="w-menu"><span class="mi" data-ic="home"></span><span data-i18n="pause.menu">В меню</span></button>
     </div>
   </div>
@@ -381,6 +387,20 @@
     <div class="modal-btns">
       <button class="btn btn-gold btn-xl" id="dly-play"><span class="mi" data-ic="play"></span><span data-i18n="daily.play">Играть</span></button>
       <button class="btn btn-steel" id="dly-close"><span data-i18n="common.close">Закрыть</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="ovl" id="ovl-bonus">
+  <div class="modal bonus-modal">
+    <div class="modal-gem" aria-hidden="true"></div>
+    <h3 class="modal-t gold" data-i18n="adBonus.title">Реклама за награду</h3>
+    <p class="modal-tip" data-i18n="adBonus.text">Посмотрите короткий рекламный ролик Пикабу Игр и получите 1 золотую звезду ★. Звёзды открывают новые темы коллекции.</p>
+    <div class="bonus-count"><span class="mi" data-ic="star"></span><b id="bonus-modal-left">3</b><span>/ 3</span></div>
+    <p class="modal-tip bonus-note" data-i18n="adBonus.note">Просмотр рекламы добровольный. Внутриигровых покупок нет.</p>
+    <div class="modal-btns">
+      <button class="btn btn-gold btn-xl" id="b-watch" type="button"><span class="mi" data-ic="play"></span><span id="b-watch-label" data-i18n="adBonus.watch">Смотреть рекламу (+1 ★)</span></button>
+      <button class="btn btn-steel" id="b-close" type="button" data-i18n="common.close">Закрыть</button>
     </div>
   </div>
 </div>

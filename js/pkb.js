@@ -293,9 +293,9 @@ var YSDK = global.YSDK = {
     try { if (sdk && typeof sdk.gameplayStop === 'function') sdk.gameplayStop(); } catch (e) {}
   },
 
-  /* Сообщение от игры о завершённой партии: межстраничная реклама
-     показывается не чаще чем после двух партий и спустя 2 минуты,
-     чтобы не прерывать первую игру и не раздражать частыми вставками. */
+  /* Сообщение от игры о завершённой партии: межстраничную рекламу
+     можно показать уже после первой партии. Собственный частый
+     интервал платформа держит сама (canShow/show). */
   noteGameFinished: function () { finishedSinceAd++; },
 
   /* Межстраничная реклама. cb(shown) — true, только если ролик был. */
@@ -311,10 +311,8 @@ var YSDK = global.YSDK = {
     if (!sdk || !sdk.ads || !sdk.ads.fullscreen) { end(false); return; }
     if (self.adShowing) { end(false); return; }
     var now = Date.now();
-    if (finishedSinceAd < 2 || (lastAdAt && now - lastAdAt < 120000)) { end(false); return; }
+    if (finishedSinceAd < 1 || (lastAdAt && now - lastAdAt < 30000)) { end(false); return; }
     if (!YSDK.debug && global.document && document.visibilityState === 'hidden') { end(false); return; }
-    lastAdAt = now;
-    finishedSinceAd = 0;
     self.adShowing = true;
     self.gameplayStop();
     try { if (global.Sound) Sound.setSuspended(true); } catch (e) {}
@@ -323,7 +321,12 @@ var YSDK = global.YSDK = {
     canShowAd(ad).then(function (ok) {
       if (!ok) { end(false); return; }
       return Promise.resolve(ad.show()).then(function (r) {
-        end(shownResult(r));
+        var shown = shownResult(r);
+        if (shown) {
+          lastAdAt = Date.now();
+          finishedSinceAd = 0;
+        }
+        end(shown);
       });
     }).catch(function () { end(false); });
   },
